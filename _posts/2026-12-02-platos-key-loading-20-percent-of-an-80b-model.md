@@ -54,7 +54,7 @@ I wanted a reference for how much the scout could improve without picking more e
 
 The first reference run did worse than the scout on Python. I’d assumed the first token was a beginning-of-sequence marker and left it out of the routing counts I used to pick the experts. Qwen read the same input either way. Counting that token more than halved perplexity on held-out Python text.
 
-Even after that fix, the 30B scored below Qwen3-8B on all three multiple-choice sets with the expert list picked from its own recorded routing. That mattered for the laptop idea. A better scout might get closer to that reference score. On a separate law test, the 30B with a bigger list did pull ahead. With 35% of its experts available, it got 36 out of 100 right compared with 31 for the 8B. I still had to explain why I’d go to all that trouble when I could run the 8B. I wanted to see what happened on a model with more routed experts to choose from.
+Even after that fix, the 30B scored below Qwen3-8B on all three multiple-choice sets with the expert list picked from its own recorded routing. That mattered for the laptop idea. A better scout might get closer to that reference score. On a separate law test, I let the Qwen3-1.7B-Base scout pick 35% of the 30B’s routed experts. The 30B got 36 out of 100 right, compared with 31 for the 8B. I still had to explain why I’d go to all that trouble when I could run the 8B. I wanted to see what happened on a model with more routed experts to choose from.
 
 ## Giving the scout a bigger model to work with
 
@@ -89,3 +89,5 @@ With room for about a third of the routed experts per layer, reading ahead got m
 </figure>
 
 Plain LRU still came out ahead at about 11.1 estimated tokens per second. I’d been looking at the hit rate to see whether the guesses helped. The scout saved some reads when the model asked for an expert, but it read more data in advance than it saved on misses.
+
+I started by asking how much of a model I’d need to load. The 80B test showed what it could do with one fifth of its routed experts available. How fast that setup would run on my 16 GB Mac, with the scout and disk reads in the loop, is still open.

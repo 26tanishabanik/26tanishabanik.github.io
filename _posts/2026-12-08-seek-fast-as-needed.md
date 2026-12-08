@@ -40,16 +40,33 @@ Without generating a Chain-of-Thought scratchpad or calling an external LLM judg
 
 ## Performance
 
-Measured on our held-out evaluation split on a single H100 GPU (at the default `0.50` confidence threshold):
+Tested across **1,952 held-out candidate questions** (at the default `0.50` confidence threshold), **32 unseen multi-domain cases**, a **31.5k-token multi-span trace** and **live HTTP traffic on 1x H100 GPU** (`vLLM` + FastAPI):
 
-| Metric | Held-Out Result |
+### 1. Calibration & Premise Filtering (`1,952` Held-Out Candidates)
+
+Confidence scores are only useful inline if they match empirical accuracy and filter out broken premises:
+
+| Metric | Result | What It Shows |
+| :--- | :--- | :--- |
+| **Overall AUROC** | `0.984` | Separates grounded, high-value questions from flawed drafts |
+| **Calibration (ECE / Brier)** | `0.013` / `0.041` | Predicted confidence closely tracks empirical accuracy |
+| **Uncertainty Ratio (`uncertainty_std`)** | `3.55x` (`0.093` vs. `0.026`) | Flawed drafts carry 3.5x higher epistemic uncertainty |
+| **Valid Question Recall (`0.50` cutoff)** | `82.0%` | Grounded questions retained at the default precision threshold |
+| **Invalid / Redundant Draft Rejection** | `100.0%` | Rejects already-answered, off-intent, duplicate and wrong-type drafts |
+| **Subtle Premise Error Rejection** | `91.8%` / `84.1%` | Rejects swapped entities/statuses (`91.8%`) and altered numbers (`84.1%`) |
+
+### 2. Real-World Inputs & Long Traces
+
+- **Across 32 new cases outside training** (agent traces, SQL tool calls, clinical notes, invoices, ML code and server configs): it **never repeated a question (`0` duplicates)** and **stayed quiet (`questions: []`)** when nothing was wrong.
+- **On a `31.5k`-token trace** with 2 real bugs buried inside thousands of normal spans: it **caught both real bugs (`2/2`)** with **`0` false alarms** on the healthy parts.
+
+### 3. Live H100 Serving Speed (`POST /v1/questions`)
+
+| Path / Stage | Latency |
 | :--- | :--- |
-| Confidence calibration | `0.98` AUROC · `0.013` ECE · `0.041` Brier |
-| Repeated questions | Rare (`0` observed across our 32-case multi-domain eval suite) |
-| Catching perturbed drafts | `~92%` on swapped entities/statuses · `~84%` on altered numbers (with `~82%` positive recall at `0.50` threshold) |
-| Uncertainty on wrong vs. right drafts | `~3.5x` higher uncertainty on wrong drafts |
-| Median latency | `~703 ms` |
-| No-question latency (clean inputs) | `~105 ms` |
+| **Clean-input abstention (`questions: []`)** | `~90–105 ms` |
+| **Question generation + calibration (`p50`)** | `601.6 ms` + `77.3 ms` |
+| **Full HTTP round-trip (`p50` / `p95`)** | `703.5 ms` / `912.4 ms` |
 
 ## Examples in Code
 

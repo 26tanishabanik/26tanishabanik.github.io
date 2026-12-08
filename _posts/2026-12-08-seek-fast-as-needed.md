@@ -18,7 +18,7 @@ And while using a standard reasoning LLM to inspect those traces or check risky 
 
 That made me think spotting that something doesn't add up like *"Wait, why is that field blank?"*, *"Did anyone approve deleting those rows?"*, *"Isn't that medication unsafe at this blood pressure?"* is rarely slow. It is an immediate **System-1 reflex**: notice the gap, frame a short, relevant, answerable question and know how sure you are before interrupting someone given you have the domain knowledge.
 
-**System1Seeker** is an open-weight 9B model trained specifically for that reflex. Give it any raw structured or unstructured input (`dict`, JSON, YAML, code, logs, multi-span traces) and a one-line intent and in roughly **0.70 seconds** it either:
+**System1Seeker** is a 9B model trained specifically for that reflex. Give it any raw structured or unstructured input (`dict`, JSON, YAML, code, logs, multi-span traces) and a one-line intent and in roughly **0.70 seconds** it either:
 - Returns a small set of **typed, verifiable questions** (yes/no boolean checks, bounded multiple-choice options, or ordinal rubrics), each paired with a **calibrated trustworthiness score** and an **epistemic uncertainty estimate**, or
 - Returns an empty list (`"questions": []`) in **~0.10 seconds** when nothing needs to be asked.
 

@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Helpful Snake Paradox — Absorbing Markov Chain Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --panel: #f3f0e9;
+    --card: #ffffff;
+    --ink: #1f1e1c;
+    --muted: #6e6a62;
+    --rule: #e4e0d7;
+    --accent: #b3471a;
+    --green: #0f6447;
+    --green-bg: rgba(15, 100, 71, 0.10);
+    --red: #b91c1c;
+    --red-bg: rgba(185, 28, 28, 0.09);
+    --amber: #b45309;
+    --serif: "Newsreader", Georgia, serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: "JetBrains Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    padding: 18px;
+    line-height: 1.45;
+  }
+  .shell {
+    max-width: 780px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 10px rgba(31, 30, 28, 0.04);
+  }
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .live-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    background: var(--green-bg);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--ink);
+  }
+  .sub {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr auto;
+    gap: 12px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 640px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+  .ctrl-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .ctrl-val {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .toggle-wrap {
+    display: flex;
+    gap: 6px;
+  }
+  button {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    border: 1px solid #d5cfc3;
+    background: #fff;
+    color: var(--ink);
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active-snake {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  button.active-off {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  button.play-btn {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    white-space: nowrap;
+  }
+  button.play-btn:hover { filter: brightness(1.06); }
+
+  .board-wrap {
+    background: #f8f5ee;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  svg#miniBoard {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .verdict-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .verdict-row { grid-template-columns: 1fr; }
+  }
+  .metric-card {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .metric-k {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .metric-v {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .metric-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .verdict-card {
+    border-radius: 10px;
+    padding: 11px 13px;
+    border: 1px solid var(--rule);
+    background: var(--green-bg);
+    border-color: rgba(15, 100, 71, 0.25);
+  }
+  .verdict-card.hurts {
+    background: var(--red-bg);
+    border-color: rgba(185, 28, 28, 0.25);
+  }
+  .verdict-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 3px;
+  }
+  .verdict-card.hurts .verdict-title { color: var(--red); }
+  .verdict-body {
+    font-size: 12.5px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .sim-status {
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top-row">
+    <span class="eyebrow">Interactive Math · Exact Markov Solver</span>
+    <span class="live-pill">Live E = (I − Q)⁻¹ · 1</span>
+  </div>
+  <h2>When Does a Backward Snake Make You Finish Faster?</h2>
+  <p class="sub">
+    Square 4 has a <strong>Shortcut Ladder (4 → 10)</strong>. If you roll past it onto Squares 5–9, you enter the slow overthinking slog.
+    Toggle the <strong>Snake (6 → 3)</strong> and slide how reliably the model takes the ladder.
+  </p>
+
+  <div class="controls">
+    <div>
+      <div class="ctrl-label">
+        <span>Ladder take-rate at Sq 4 (p<sub>L</sub>)</span>
+        <span class="ctrl-val" id="plVal">90%</span>
+      </div>
+      <input id="plSlider" type="range" min="0" max="100" value="90" step="5">
+    </div>
+    <div>
+      <div class="ctrl-label"><span>Snake at Sq 6 → Sq 3</span></div>
+      <div class="toggle-wrap">
+        <button id="snakeOnBtn" class="active-snake" type="button">Snake ON</button>
+        <button id="snakeOffBtn" type="button">Snake OFF</button>
+      </div>
+    </div>
+    <button id="rollBtn" class="play-btn" type="button">▶ Watch Sample Run</button>
+  </div>
+
+  <div class="board-wrap">
+    <svg id="miniBoard" viewBox="0 0 720 230" aria-label="10-square Snakes and Ladders Markov board"></svg>
+  </div>
+
+  <div class="verdict-row">
+    <div class="metric-card">
+      <div class="metric-k">Without Snake</div>
+      <div class="metric-v" id="eNoSnake">—</div>
+      <div class="metric-sub">expected turns from Sq 1</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-k">With Snake (6 → 3)</div>
+      <div class="metric-v" id="eWithSnake">—</div>
+      <div class="metric-sub">expected turns from Sq 1</div>
+    </div>
+    <div class="verdict-card" id="verdictCard">
+      <div class="verdict-title" id="verdictTitle">—</div>
+      <div class="verdict-body" id="verdictBody">—</div>
+    </div>
+  </div>
+  <div class="sim-status" id="simStatus">Drag the slider to see the exact flip point where Marcus du Sautoy's paradox kicks in.</div>
+</div>
+
+<script>
+(() => {
+  // Exact 10-square absorbing Markov board (classic zigzag 2 rows x 5 cols):
+  // Row 0 (bottom): 1 -> 2 -> 3 -> 4 -> 5 (left to right)
+  // Row 1 (top):    10 <- 9 <- 8 <- 7 <- 6 (right to left)
+  // Rules:
+  //   - Sq 10 is SOLVED (absorbing).
+  //   - On Sq 1..3: roll +1 (50%) or +2 (50%). Landing on Sq 4 climbs Ladder 4->10 with prob pL, else lands on 5.
+  //   - On Sq 5..9 ("Overthinking Slog"): 65% stay put ("Wait, let me recheck..."), 35% advance +1.
+  //   - If Snake ON: landing on Sq 6 immediately slides down to Sq 3 (giving a second shot at Ladder 4->10!).
+  const SLUG_STAY = 0.72;
+  const SLUG_ADV1 = 0.22;
+  const SLUG_ADV2 = 0.06;
+
+  let pL = 0.90;
+  let snakeOn = true;
+  let simTimer = null;
+  let pawnSq = 1;
+
+  const svg = document.getElementById("miniBoard");
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    return n;
+  };
+
+  function sqCenter(sq) {
+    // 2 rows x 5 cols: bottom row 1..5 (L->R), top row 6..10 (R->L)
+    const idx = sq - 1;
+    const row = Math.floor(idx / 5); // 0 bottom, 1 top
+    const colInRow = idx % 5;
+    const col = row === 0 ? colInRow : (4 - colInRow);
+    const cellW = 132, cellH = 92, padX = 30, padY = 22;
+    const x = padX + col * cellW + cellW / 2;
+    const y = padY + (1 - row) * cellH + cellH / 2;
+    return { x, y, left: padX + col * cellW, top: padY + (1 - row) * cellH, w: cellW, h: cellH };
+  }
+
+  // Exact Gaussian elimination for (I - Q) * E = 1 over transient states 1..9
+  function solveExpectedTurns(pLadder, useSnake) {
+    const n = 9; // states 0..8 correspond to squares 1..9
+    const Q = Array.from({ length: n }, () => Array(n).fill(0));
+
+    function addDest(row, destSq, prob) {
+      if (prob <= 0) return;
+      if (destSq >= 10) return; // absorbed at 10
+      if (destSq === 4) {
+        // Immediate leaky ladder at Sq 4: pLadder -> 10 (absorbed), (1 - pLadder) -> 5
+        addDest(row, 5, prob * (1 - pLadder));
+        return;
+      }
+      if (useSnake && destSq === 6) {
+        // Immediate snake slide 6 -> 3
+        Q[row][3 - 1] += prob;
+        return;
+      }
+      Q[row][destSq - 1] += prob;
+    }
+
+    for (let sq = 1; sq <= 9; sq++) {
+      const r = sq - 1;
+      if (sq <= 3) {
+        addDest(r, sq + 1, 0.5);
+        addDest(r, sq + 2, 0.5);
+      } else if (sq === 4) {
+        // Transient fallback if starting on 4 directly
+        addDest(r, 5, 1 - pLadder);
+      } else {
+        // Overthinking slog on 5..9 (72% stay put, 22% advance +1, 6% advance +2)
+        Q[r][r] += SLUG_STAY;
+        addDest(r, sq + 1, SLUG_ADV1);
+        addDest(r, sq + 2, SLUG_ADV2);
+      }
+    }
+
+    // Build augmented matrix A = (I - Q) | b = 1
+    const A = Array.from({ length: n }, (_, i) => {
+      const row = Array(n + 1).fill(0);
+      for (let j = 0; j < n; j++) row[j] = (i === j ? 1 : 0) - Q[i][j];
+      row[n] = 1;
+      return row;
+    });
+
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+      }
+      [A[col], A[piv]] = [A[piv], A[col]];
+      const div = A[col][col];
+      for (let j = col; j <= n; j++) A[col][j] /= div;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const f = A[r][col];
+        for (let j = col; j <= n; j++) A[r][j] -= f * A[col][j];
+      }
+    }
+    return A.map(row => row[n]); // E[0] = E(Sq 1), ..., E[8] = E(Sq 9)
+  }
+
+  function drawBoard(E_cur) {
+    svg.innerHTML = "";
+    const defs = el("defs");
+    defs.innerHTML = `
+      <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.18"/>
+      </filter>
+    `;
+    svg.appendChild(defs);
+
+    const labels = {
+      1: "Start",
+      2: "Read",
+      3: "Fork",
+      4: "Shortcut!",
+      5: "Slog...",
+      6: snakeOn ? "Snake Head" : "Slog...",
+      7: "Recheck...",
+      8: "Recheck...",
+      9: "Recheck...",
+      10: "SOLVED"
+    };
+
+    for (let sq = 1; sq <= 10; sq++) {
+      const c = sqCenter(sq);
+      let fill = "#ffffff", stroke = "#d9d2c5";
+      if (sq === 10) { fill = "#dcfce7"; stroke = "#15803d"; }
+      else if (sq === 4) { fill = "#fef3c7"; stroke = "#d97706"; }
+      else if (sq >= 5 && sq <= 9) { fill = "#fdf2f0"; stroke = "#e5c5bd"; }
+      if (snakeOn && sq === 6) { fill = "#fee2e2"; stroke = "#dc2626"; }
+
+      svg.appendChild(el("rect", {
+        x: c.left + 4, y: c.top + 4, width: c.w - 8, height: c.h - 8, rx: 10,
+        fill, stroke, "stroke-width": sq === pawnSq ? 3 : 1.5
+      }));
+
+      const num = el("text", {
+        x: c.left + 14, y: c.top + 22, "font-family": "JetBrains Mono, monospace",
+        "font-size": 13, "font-weight": 700, fill: "#1f1e1c"
+      });
+      num.textContent = sq;
+      svg.appendChild(num);
+
+      const lbl = el("text", {
+        x: c.x, y: c.top + 52, "text-anchor": "middle",
+        "font-size": 12, "font-weight": sq === 10 || sq === 4 ? 700 : 500,
+        fill: sq === 10 ? "#0f6447" : (sq === 4 ? "#b45309" : "#57534e")
+      });
+      lbl.textContent = labels[sq];
+      svg.appendChild(lbl);
+
+      const eTxt = el("text", {
+        x: c.x, y: c.top + 73, "text-anchor": "middle",
+        "font-family": "JetBrains Mono, monospace", "font-size": 10.5, fill: "#6e6a62"
+      });
+      eTxt.textContent = sq === 10 ? "E = 0.0" : (snakeOn && sq === 6 ? "→ Sq 3" : `E = ${E_cur[sq - 1].toFixed(1)}`);
+      svg.appendChild(eTxt);
+    }
+
+    // Wooden Ladder: Sq 4 -> Sq 10
+    const a = sqCenter(4), b = sqCenter(10);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len, nx = -uy * 8, ny = ux * 8;
+    const x1 = a.x + ux * 16, y1 = a.y + uy * 16, x2 = b.x - ux * 16, y2 = b.y - uy * 16;
+    const lg = el("g", { filter: "url(#sh)", opacity: 0.92 });
+    for (let r = 1; r <= 7; r++) {
+      const t = r / 8;
+      const rx = x1 + (x2 - x1) * t, ry = y1 + (y2 - y1) * t;
+      lg.appendChild(el("line", { x1: rx + nx, y1: ry + ny, x2: rx - nx, y2: ry - ny, stroke: "#b45309", "stroke-width": 3.5, "stroke-linecap": "round" }));
+    }
+    for (const s of [1, -1]) {
+      lg.appendChild(el("line", { x1: x1 + nx * s, y1: y1 + ny * s, x2: x2 + nx * s, y2: y2 + ny * s, stroke: "#92400e", "stroke-width": 4.5, "stroke-linecap": "round" }));
+      lg.appendChild(el("line", { x1: x1 + nx * s, y1: y1 + ny * s, x2: x2 + nx * s, y2: y2 + ny * s, stroke: "#fbbf24", "stroke-width": 2, "stroke-linecap": "round" }));
+    }
+    svg.appendChild(lg);
+
+    // Illustrated Snake: Sq 6 -> Sq 3 (when ON)
+    if (snakeOn) {
+      const sh = sqCenter(6), st = sqCenter(3);
+      const sg = el("g", { filter: "url(#sh)" });
+      const dPath = `M ${sh.x - 10} ${sh.y + 8} C ${sh.x - 65} ${sh.y + 52}, ${st.x + 65} ${st.y - 46}, ${st.x + 12} ${st.y - 8}`;
+      sg.appendChild(el("path", { d: dPath, fill: "none", stroke: "#7f1d1d", "stroke-width": 11, "stroke-linecap": "round" }));
+      sg.appendChild(el("path", { d: dPath, fill: "none", stroke: "#dc2626", "stroke-width": 7, "stroke-linecap": "round" }));
+      sg.appendChild(el("path", { d: dPath, fill: "none", stroke: "#fca5a5", "stroke-width": 2, "stroke-dasharray": "5 8", "stroke-linecap": "round" }));
+      sg.appendChild(el("circle", { cx: sh.x - 10, cy: sh.y + 8, r: 7.5, fill: "#dc2626", stroke: "#7f1d1d", "stroke-width": 1.6 }));
+      sg.appendChild(el("circle", { cx: sh.x - 13, cy: sh.y + 6, r: 2, fill: "#fff" }));
+      sg.appendChild(el("circle", { cx: sh.x - 7, cy: sh.y + 6, r: 2, fill: "#fff" }));
+      sg.appendChild(el("circle", { cx: sh.x - 13, cy: sh.y + 6, r: 1, fill: "#111" }));
+      sg.appendChild(el("circle", { cx: sh.x - 7, cy: sh.y + 6, r: 1, fill: "#111" }));
+      svg.appendChild(sg);
+    }
+
+    // Pawn
+    const pc = sqCenter(pawnSq);
+    const pg = el("g", { transform: `translate(${pc.x}, ${pc.y - 4})`, filter: "url(#sh)" });
+    pg.appendChild(el("path", { d: "M -11 15 C -9 3, -4 -4, 0 -8 C 4 -4, 9 3, 11 15 Z", fill: "#b3471a", stroke: "#fff", "stroke-width": 2 }));
+    pg.appendChild(el("circle", { cx: 0, cy: -11, r: 7.5, fill: "#b3471a", stroke: "#fff", "stroke-width": 2 }));
+    svg.appendChild(pg);
+  }
+
+  function update() {
+    const E_off = solveExpectedTurns(pL, false);
+    const E_on = solveExpectedTurns(pL, true);
+    const vOff = E_off[0], vOn = E_on[0];
+    document.getElementById("plVal").textContent = `${Math.round(pL * 100)}%`;
+    document.getElementById("eNoSnake").textContent = `${vOff.toFixed(1)} turns`;
+    document.getElementById("eWithSnake").textContent = `${vOn.toFixed(1)} turns`;
+
+    const diff = vOff - vOn;
+    const card = document.getElementById("verdictCard");
+    const title = document.getElementById("verdictTitle");
+    const body = document.getElementById("verdictBody");
+    if (diff > 0.15) {
+      card.classList.remove("hurts");
+      const pct = Math.round((diff / vOff) * 100);
+      title.textContent = `Snake HELPS (${pct}% faster!)`;
+      body.textContent = `Because pL = ${Math.round(pL * 100)}%, getting sent back from 6 → 3 gives a second shot at the shortcut ladder — beating the slow slog.`;
+    } else if (diff < -0.15) {
+      card.classList.add("hurts");
+      title.textContent = `Snake HURTS (+${Math.abs(diff).toFixed(1)} extra turns)`;
+      body.textContent = `When the model rarely takes the ladder (pL = ${Math.round(pL * 100)}%), sending it back just forces it to miss the ladder and loop again.`;
+    } else {
+      card.classList.remove("hurts");
+      title.textContent = "Break-Even Point";
+      body.textContent = "Right at the crossover: the second-chance ladder gain matches the cost of sliding back.";
+    }
+
+    document.getElementById("snakeOnBtn").className = snakeOn ? "active-snake" : "";
+    document.getElementById("snakeOffBtn").className = !snakeOn ? "active-off" : "";
+    drawBoard(snakeOn ? E_on : E_off);
+  }
+
+  function runSample() {
+    if (simTimer) { clearInterval(simTimer); simTimer = null; }
+    pawnSq = 1;
+    let turns = 0;
+    const st = document.getElementById("simStatus");
+    st.textContent = "Turn 0: Starting at Square 1...";
+    update();
+
+    simTimer = setInterval(() => {
+      if (pawnSq >= 10 || turns >= 40) {
+        clearInterval(simTimer); simTimer = null;
+        st.textContent = pawnSq >= 10
+          ? `Finished at Square 10 in ${turns} turns! (${snakeOn ? "Snake ON" : "Snake OFF"}, pL=${Math.round(pL * 100)}%)`
+          : `Still slogging after 40 turns!`;
+        return;
+      }
+      turns++;
+      let msg = "";
+      if (pawnSq <= 3) {
+        const roll = Math.random() < 0.5 ? 1 : 2;
+        const land = pawnSq + roll;
+        if (land === 4) {
+          if (Math.random() < pL) {
+            pawnSq = 10;
+            msg = `Turn ${turns}: Rolled +${roll} onto Sq 4 → climbed Shortcut Ladder straight to 10!`;
+          } else {
+            pawnSq = 5;
+            msg = `Turn ${turns}: Rolled +${roll} onto Sq 4, hesitated & missed ladder → Sq 5 slog.`;
+          }
+        } else {
+          pawnSq = land;
+          msg = `Turn ${turns}: Rolled +${roll} → Sq ${pawnSq}${pawnSq === 5 ? " (overshot ladder into slog!)" : ""}.`;
+        }
+      } else {
+        const u = Math.random();
+        if (u < SLUG_STAY) {
+          msg = `Turn ${turns}: Stuck on Sq ${pawnSq} ("Wait, let me double-check...")`;
+        } else {
+          const step = u < (SLUG_STAY + SLUG_ADV1) ? 1 : 2;
+          const land = pawnSq + step;
+          if (snakeOn && land === 6) {
+            pawnSq = 3;
+            msg = `Turn ${turns}: Hit Sq 6 → Snake sent piece back to Sq 3 for a second shot at the ladder!`;
+          } else {
+            pawnSq = Math.min(10, land);
+            msg = `Turn ${turns}: Slowly advanced +${step} to Sq ${pawnSq}.`;
+          }
+        }
+      }
+      st.textContent = msg;
+      update();
+    }, 520);
+  }
+
+  document.getElementById("plSlider").addEventListener("input", e => {
+    pL = Number(e.target.value) / 100;
+    update();
+  });
+  document.getElementById("snakeOnBtn").addEventListener("click", () => { snakeOn = true; update(); });
+  document.getElementById("snakeOffBtn").addEventListener("click", () => { snakeOn = false; update(); });
+  document.getElementById("rollBtn").addEventListener("click", runSample);
+  update();
+})();
+</script>
+</body>
+</html>
